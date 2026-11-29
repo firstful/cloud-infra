@@ -1,0 +1,60 @@
+name: headless-unifi
+
+# Path-gated: only runs when the headless-unifi desired state changes.
+on:
+  push:
+    branches: [main]
+    paths: ['providers/headless-unifi/**']
+  pull_request:
+    paths: ['providers/headless-unifi/**']
+  workflow_dispatch:
+
+env:
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "0"
+  TF_VAR_api_token: ${{ secrets.HEADLESS_UNIFI_API_TOKEN }}
+  TF_VAR_master_secret: ${{ secrets.HEADLESS_UNIFI_MASTER_SECRET }}
+  TF_VAR_ap_authkeys: ${{ secrets.HEADLESS_UNIFI_AP_AUTHKEYS }}
+  TF_VAR_wlan_psks: ${{ secrets.HEADLESS_UNIFI_WLAN_PSKS }}
+  TF_VAR_ap_users: ${{ secrets.HEADLESS_UNIFI_AP_USERS }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    container:
+      image: 192.168.1.2:3000/reeds/ci-tofu:1.12.6
+    steps:
+      - uses: actions/checkout@v4
+      - name: fmt
+        run: tofu -chdir=providers/headless-unifi fmt -check -recursive
+      - name: init
+        run: tofu -chdir=providers/headless-unifi init -input=false -backend=false
+      - name: validate
+        run: tofu -chdir=providers/headless-unifi validate
+
+  plan:
+    needs: check
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    container:
+      image: 192.168.1.2:3000/reeds/ci-tofu:1.12.6
+    steps:
+      - uses: actions/checkout@v4
+      - name: init
+        run: tofu -chdir=providers/headless-unifi init -input=false
+      - name: plan
+        run: tofu -chdir=providers/headless-unifi plan -input=false -lock=false
+
+  apply:
+    needs: check
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    environment: unifi-apply
+    container:
+      image: 192.168.1.2:3000/reeds/ci-tofu:1.12.6
+    steps:
+      - uses: actions/checkout@v4
+      - name: init
+        run: tofu -chdir=providers/headless-unifi init -input=false
+      - name: apply
+        run: tofu -chdir=providers/headless-unifi apply -input=false -lock=false -auto-approve

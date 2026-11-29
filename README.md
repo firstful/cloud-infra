@@ -8,7 +8,9 @@ clickops). Currently targets: **OCI** (us-chicago-1, free-tier-only) and
 
 - `providers/oci/` — the OCI tenancy root module (VCN, subnet, instance, etc.)
 - `providers/cloudflare/` — Cloudflare Access apps/policies (see its README)
+- `providers/headless-unifi/` — desired state for the headless-unifi service (see its README)
 - `.gitea/workflows/tofu.yml` — CI: fmt + validate + plan on PR, apply on main (manual gate)
+- `.gitea/workflows/headless-unifi.yml` — path-gated CI for `providers/headless-unifi/`
 
 ## Rules
 
