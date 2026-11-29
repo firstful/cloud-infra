@@ -1,0 +1,106 @@
+name: switches
+
+# Eventual-consistency switch config.
+# On a commit under switches/, POST each <id>.yaml to dlink-switch-manager and
+# poll /health until it converges to Healthy. Fail if it stays non-healthy for
+# more than 2 minutes (the service itself reports "Change apply failing" after
+# its own FAIL_AFTER, so CI just needs to observe that state).
+on:
+  push:
+    branches: [main]
+    paths: ['switches/**']
+  pull_request:
+    paths: ['switches/**']
+  workflow_dispatch:
+
+env:
+  # ClusterIP service, reachable from the in-cluster self-hosted runner.
+  SERVICE_URL: http://dlink-switch-manager.dlink-switch.svc.cluster.local:8080
+  POLL_SECONDS: "10"
+  MAX_SECONDS: "150"
+
+jobs:
+  apply-and-watch:
+    runs-on: [self-hosted]
+    if: github.event_name != 'pull_request'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate switch YAML files
+        run: |
+          set -e
+          shopt -s nullglob
+          files=(switches/*.yaml)
+          if [ ${#files[@]} -eq 0 ]; then echo "no switch files"; exit 0; fi
+          for f in "${files[@]}"; do
+            echo "checking $f"
+            # Basic structural checks (no yq dependency needed).
+            grep -q '^version: 1' "$f" || { echo "::error::$f missing 'version: 1'"; exit 1; }
+            grep -q '^management:' "$f" || { echo "::error::$f missing management block"; exit 1; }
+          done
+
+      - name: Push desired state and watch convergence
+        env:
+          DLINK_API_TOKEN: ${{ secrets.DLINK_SWITCH_API_TOKEN }}
+        run: |
+          set -e
+          shopt -s nullglob
+          for f in switches/*.yaml; do
+            id=$(basename "$f" .yaml)
+            echo "::group::switch $id"
+            # POST desired state (accept 202).
+            code=$(curl -sS -o /tmp/apply.json -w '%{http_code}' \
+              -X POST -H "Authorization: Bearer $DLINK_API_TOKEN" \
+              -H 'Content-Type: application/x-yaml' \
+              --data-binary @"$f" "$SERVICE_URL/apply")
+            echo "apply HTTP $code: $(cat /tmp/apply.json)"
+            [ "$code" = "202" ] || { echo "::error::apply failed for $id (HTTP $code)"; exit 1; }
+
+            # Poll health until Healthy or timeout.
+            elapsed=0
+            while [ "$elapsed" -lt "$MAX_SECONDS" ]; do
+              health=$(curl -sS "$SERVICE_URL/health")
+              echo "health: $health"
+              state=$(printf '%s' "$health" | sed -n 's/.*"state":"\([^"]*\)".*/\1/p')
+              case "$state" in
+                Healthy)
+                  echo "::notice::switch $id converged in ${elapsed}s"
+                  break
+                  ;;
+                "Change apply failing")
+                  echo "::error::switch $id failed to converge: $health"
+                  exit 1
+                  ;;
+              esac
+              sleep "$POLL_SECONDS"
+              elapsed=$((elapsed + POLL_SECONDS))
+            done
+            if [ "$elapsed" -ge "$MAX_SECONDS" ]; then
+              echo "::error::switch $id did not converge within ${MAX_SECONDS}s"
+              exit 1
+            fi
+            echo "::endgroup::"
+          done
+
+  validate-pr:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lint YAML
+        run: |
+          python3 - <<'PY'
+          import glob, sys
+          try:
+              import yaml
+          except ImportError:
+              print("PyYAML unavailable; skipping deep parse")
+              sys.exit(0)
+          bad = False
+          for f in glob.glob("switches/*.yaml"):
+              with open(f) as fh:
+                  d = yaml.safe_load(fh)
+              if d.get("version") != 1 or "management" not in d:
+                  print(f"INVALID {f}"); bad = True
+          sys.exit(1 if bad else 0)
+          PY

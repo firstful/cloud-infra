@@ -8,6 +8,11 @@ clickops). Currently targets: **OCI** (us-chicago-1, free-tier-only) and
 
 - `providers/oci/` — the OCI tenancy root module (VCN, subnet, instance, etc.)
 - `providers/cloudflare/` — Cloudflare Access apps/policies (see its README)
+- `switches/<unique-id>.yaml` — desired state for managed network switches,
+  keyed by switch MAC (no separators, lowercase). Pushed by CI to the
+  `dlink-switch-manager` service, which converges eventually; CI watches
+  `/health` until Healthy or >2min failure (`.gitea/workflows/switches.yml`).
+  Switch credentials live in a k8s Secret, never in this repo.
 - `.gitea/workflows/tofu.yml` — CI: fmt + validate + plan on PR, apply on main (manual gate)
 
 ## Rules

@@ -1,0 +1,27 @@
+# Managed switches — desired state, keyed by the switch's unique ID.
+#
+# The CI workflow .gitea/workflows/switches.yml watches this directory. On a
+# commit, it POSTs each <id>.yaml to the dlink-switch-manager service and polls
+# /health until it reports Healthy, or fails after 2 minutes without
+# convergence. The service is an eventual-consistency controller: transient
+# failures (switch reboot on save, DHCP rebind) are retried automatically.
+#
+# Unique ID: use the switch's MAC (from ARP / system info), lower-case, no
+# separators. This file is DGS-1100-08P at 80:26:89:f5:55:bb.
+#
+# Fields:
+#   management.ip/netmask/gateway  - static management address (dhcp=0)
+#   vlans[].id/name                - VLAN ID (2-4094) and name
+#   vlans[].tagged_ports           - ports carrying the VLAN as tagged
+#   vlans[].untagged_ports         - ports carrying the VLAN as untagged
+#   ports[].port/pvid              - 1-8 / port VLAN ID (1-4094)
+#
+# Switch password is NOT here — it lives in the k8s Secret mounted by the
+# service. Never commit credentials to cloud-infra.
+version: 1
+management:
+  ip: 192.168.1.6
+  netmask: 255.255.255.0
+  gateway: 192.168.1.1
+vlans: []
+ports: []
