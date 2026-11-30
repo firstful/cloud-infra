@@ -88,7 +88,7 @@ Legend — Source of truth: **UI/API-clicked** (no repo), **Partial** (some decl
 ### Tool choice: Terraform/OpenTofu Cloudflare provider, not octoDNS
 
 - **octoDNS only owns DNS.** It cannot express Access apps/policies, tunnel + ingress, WAF/rulesets, Workers, R2, Queue, Email Routing, or zone settings. Using it as the primary tool would leave ~80% of the surface click-ops.
-- **The Cloudflare provider covers everything actually in use** (DNS records incl. proxied CNAMEs, `cloudflare_tunnel`/`cloudflare_tunnel_config`, `cloudflare_access_application`/`…_policy`, `cloudflare_worker_script`, `cloudflare_r2_bucket`, `cloudflare_queue`, `cloudflare_email_routing_rule`, `cloudflare_zone_settings_override`, rulesets) in one state file with plan/drift detection.
+- **The Cloudflare provider covers everything actually in use** (DNS records incl. proxied CNAMEs, `cloudflare_tunnel`/`cloudflare_tunnel_config`, `cloudflare_access_application`/`…_policy`, `cloudflare_worker_script`, `cloudflare_r2_bucket`, `cloudflare_queue`, `cloudflare_email_routing_rule`/`cloudflare_email_routing_catch_all`, `cloudflare_zone_settings_override`, rulesets) in one state file with plan/drift detection.
 - **Precedent already exists:** `reeds/cloud-infra` is OpenTofu-only with `providers/cloudflare/` (Access apps/policies scaffold) and `.gitea/workflows/tofu.yml` (fmt/validate/plan on PR, gated apply on main). That is the natural single home.
 - Recommendation: **make `reeds/cloud-infra` the single Cloudflare repo** (rather than creating yet another). If Reed prefers a clean repo name, fork it to `reeds/cloudflare-control` — but do not keep `sutliff-dns` as a second DNS owner.
 

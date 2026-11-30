@@ -27,11 +27,10 @@ resource "cloudflare_workers_script" "email_ingest" {
   }
 }
 
-resource "cloudflare_email_routing_rule" "catch_all_ingest" {
-  zone_id  = local.zones["ffilt.us"]
-  name     = "catch-all -> ingest worker (store all, no forward)"
-  enabled  = true
-  priority = 2147483647
+resource "cloudflare_email_routing_catch_all" "catch_all_ingest" {
+  zone_id = local.zones["ffilt.us"]
+  name    = "catch-all -> ingest worker (store all, no forward)"
+  enabled = true
 
   matcher {
     type = "all"

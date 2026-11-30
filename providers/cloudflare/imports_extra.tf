@@ -22,6 +22,6 @@ import {
 }
 
 import {
-  to = cloudflare_email_routing_rule.catch_all_ingest
-  id = "b36262ee7b94037531e8f833a408a7df/b15876b8cc064a4989322a1ac637d0c2"
+  to = cloudflare_email_routing_catch_all.catch_all_ingest
+  id = local.zones["ffilt.us"]
 }
