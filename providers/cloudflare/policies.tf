@@ -246,17 +246,6 @@ resource "cloudflare_zero_trust_access_policy" "talaria_ffilt_us_allow_me_7e96a8
   }
 }
 
-resource "cloudflare_zero_trust_access_policy" "life_ws_bypass_ca54c055" {
-  account_id     = var.account_id
-  application_id = cloudflare_zero_trust_access_application.life_ws.id
-  name           = "bypass"
-  decision       = "bypass"
-  precedence     = 1
-  include {
-    everyone = true
-  }
-}
-
 resource "cloudflare_zero_trust_access_policy" "wildcard_ffilt_us_agent_stack_494b3100" {
   account_id     = var.account_id
   application_id = cloudflare_zero_trust_access_application.wildcard_ffilt_us.id
