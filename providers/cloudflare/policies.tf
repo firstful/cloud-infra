@@ -257,6 +257,17 @@ resource "cloudflare_zero_trust_access_policy" "life_ws_bypass_ca54c055" {
   }
 }
 
+resource "cloudflare_zero_trust_access_policy" "hivemind_ws_bypass" {
+  account_id     = var.account_id
+  application_id = cloudflare_zero_trust_access_application.hivemind_ws.id
+  name           = "bypass"
+  decision       = "bypass"
+  precedence     = 1
+  include {
+    everyone = true
+  }
+}
+
 resource "cloudflare_zero_trust_access_policy" "wildcard_ffilt_us_agent_stack_494b3100" {
   account_id     = var.account_id
   application_id = cloudflare_zero_trust_access_application.wildcard_ffilt_us.id

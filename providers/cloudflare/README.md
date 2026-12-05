@@ -52,7 +52,9 @@ place — prefer two separate policies.
 
 Any `decision = "bypass"` policy with `include { everyone = true }` must have
 an explicit allowlist entry in this README. Current public hosts:
-`telemetry.ffilt.us` (`public-bypass`) and `life.ffilt.us/ws/*` (`bypass`).
+`telemetry.ffilt.us` (`public-bypass`), `life.ffilt.us/ws/*` (`bypass`), and
+`hivemind.ffilt.us/ws/*` (`bypass` — path-scoped WS handshake only; origin
+validates the per-game capability token on connect).
 
 `blog.ffilt.us` had a bypass app deleted during cleanup; verify before adding.
 

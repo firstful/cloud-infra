@@ -228,6 +228,33 @@ resource "cloudflare_zero_trust_access_application" "life_ws" {
   }
 }
 
+resource "cloudflare_zero_trust_access_application" "hivemind_ws" {
+  account_id                 = var.account_id
+  name                       = "hivemind-websocket-bypass"
+  domain                     = "hivemind.ffilt.us/ws/*"
+  type                       = "self_hosted"
+  session_duration           = "24h"
+  auto_redirect_to_identity  = false
+  allowed_idps               = []
+  app_launcher_visible       = true
+  enable_binding_cookie      = false
+  http_only_cookie_attribute = false
+  options_preflight_bypass   = false
+  tags                       = []
+
+  # Browser WebSocket upgrades cannot carry CF Access service-token headers and
+  # query-string tokens are not a CF feature. This path-scoped app shadows only
+  # /ws/* off the wildcard *.ffilt.us app so the WSS handshake is not redirected
+  # to Google login. The UI path stays on the wildcard app (login preserved).
+  # Origin (server/game_server.py) validates the per-game capability token on
+  # connect — the Access-layer bypass is NOT the auth boundary.
+  # CF does not return domain/destinations/policies on read; used on create,
+  # ignored afterwards to suppress drift.
+  lifecycle {
+    ignore_changes = [domain, destinations, policies]
+  }
+}
+
 resource "cloudflare_zero_trust_access_application" "wildcard_ffilt_us" {
   account_id                = var.account_id
   name                      = "*"
