@@ -209,25 +209,6 @@ resource "cloudflare_zero_trust_access_application" "talaria_ffilt_us" {
   }
 }
 
-resource "cloudflare_zero_trust_access_application" "life_ws" {
-  account_id                 = var.account_id
-  name                       = "life-websocket-bypass"
-  type                       = "self_hosted"
-  session_duration           = "24h"
-  auto_redirect_to_identity  = false
-  allowed_idps               = []
-  app_launcher_visible       = true
-  enable_binding_cookie      = false
-  http_only_cookie_attribute = false
-  options_preflight_bypass   = false
-  tags                       = []
-
-  # CF does not return domain/destinations on read; attachment is left to Access.
-  lifecycle {
-    ignore_changes = [domain, destinations, policies]
-  }
-}
-
 resource "cloudflare_zero_trust_access_application" "wildcard_ffilt_us" {
   account_id                = var.account_id
   name                      = "*"

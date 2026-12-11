@@ -56,11 +56,6 @@ import {
 }
 
 import {
-  to = cloudflare_zero_trust_access_application.life_ws
-  id = "224469ecf8e8a619106fe8ffa19c7a43/ebeb5fe3-2051-42d0-83b5-93242be5d806"
-}
-
-import {
   to = cloudflare_zero_trust_access_application.wildcard_ffilt_us
   id = "224469ecf8e8a619106fe8ffa19c7a43/2cccdc35-b9f2-47ae-8837-e664bed67c1c"
 }
@@ -173,11 +168,6 @@ import {
 import {
   to = cloudflare_zero_trust_access_policy.talaria_ffilt_us_allow_me_7e96a84e
   id = "account/224469ecf8e8a619106fe8ffa19c7a43/55d0417f-5f1c-4276-9415-edee9708fd8d/7e96a84e-9e1d-473a-8362-a8af5727961e"
-}
-
-import {
-  to = cloudflare_zero_trust_access_policy.life_ws_bypass_ca54c055
-  id = "account/224469ecf8e8a619106fe8ffa19c7a43/ebeb5fe3-2051-42d0-83b5-93242be5d806/ca54c055-3f37-40bb-9176-c20691bb12f0"
 }
 
 import {
