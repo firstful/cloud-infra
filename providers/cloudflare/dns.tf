@@ -1,10 +1,14 @@
 # Generated from the 2026-11-23 Cloudflare API export (audit cache).
 # Import-by-ID first; run plan with the IaC token and reconcile before apply.
+# Record names are zone-relative: the provider returns short names
+# (e.g. "blog", "*"), and FQDN names here forced destroy/create replacements
+# in the 2026-12-01 plan-cloudflare run (9 destroys). Apex records keep the
+# full zone name, which the provider accepts without replacement.
 
 # ---- ffilt.us (b36262ee7b94037531e8f833a408a7df) ----
 resource "cloudflare_record" "autoconfig_ffilt_us_cname" {
   zone_id = "b36262ee7b94037531e8f833a408a7df"
-  name    = "autoconfig.ffilt.us"
+  name    = "autoconfig"
   type    = "CNAME"
   content = "privateemail.com"
   proxied = true
@@ -14,7 +18,7 @@ resource "cloudflare_record" "autoconfig_ffilt_us_cname" {
 
 resource "cloudflare_record" "autodiscover_ffilt_us_cname" {
   zone_id = "b36262ee7b94037531e8f833a408a7df"
-  name    = "autodiscover.ffilt.us"
+  name    = "autodiscover"
   type    = "CNAME"
   content = "privateemail.com"
   proxied = true
@@ -24,7 +28,7 @@ resource "cloudflare_record" "autodiscover_ffilt_us_cname" {
 
 resource "cloudflare_record" "blog_ffilt_us_cname" {
   zone_id = "b36262ee7b94037531e8f833a408a7df"
-  name    = "blog.ffilt.us"
+  name    = "blog"
   type    = "CNAME"
   content = "orange-glacier-0be44f40f.2.azurestaticapps.net"
   proxied = true
@@ -34,7 +38,7 @@ resource "cloudflare_record" "blog_ffilt_us_cname" {
 
 resource "cloudflare_record" "wildcard_ffilt_us_cname" {
   zone_id = "b36262ee7b94037531e8f833a408a7df"
-  name    = "*.ffilt.us"
+  name    = "*"
   type    = "CNAME"
   content = "8f3e5dfe-4a19-4b58-8ca7-f2924735876b.cfargotunnel.com"
   proxied = true
@@ -54,7 +58,7 @@ resource "cloudflare_record" "ffilt_us_cname" {
 
 resource "cloudflare_record" "mail_ffilt_us_cname" {
   zone_id = "b36262ee7b94037531e8f833a408a7df"
-  name    = "mail.ffilt.us"
+  name    = "mail"
   type    = "CNAME"
   content = "privateemail.com"
   proxied = true
@@ -96,19 +100,23 @@ resource "cloudflare_record" "ffilt_us_mx_2" {
 }
 
 resource "cloudflare_record" "autodiscover_tcp_ffilt_us_srv" {
-  zone_id  = "b36262ee7b94037531e8f833a408a7df"
-  name     = "_autodiscover._tcp.ffilt.us"
-  type     = "SRV"
-  content  = "0 443 privateemail.com"
-  priority = 0
-  proxied  = false
-  ttl      = 1
+  zone_id = "b36262ee7b94037531e8f833a408a7df"
+  name    = "_autodiscover._tcp"
+  type    = "SRV"
+  data {
+    priority = 0
+    weight   = 0
+    port     = 443
+    target   = "privateemail.com"
+  }
+  proxied = false
+  ttl     = 1
   # source record id: cc090260d5eb7488c05f80bec162f026
 }
 
 resource "cloudflare_record" "blog_ffilt_us_txt" {
   zone_id = "b36262ee7b94037531e8f833a408a7df"
-  name    = "blog.ffilt.us"
+  name    = "blog"
   type    = "TXT"
   content = "\"_floqpemdjg6dbwu4gtkuckhbyzsg7fk\""
   proxied = false
@@ -118,7 +126,7 @@ resource "cloudflare_record" "blog_ffilt_us_txt" {
 
 resource "cloudflare_record" "default_domainkey_ffilt_us_txt" {
   zone_id = "b36262ee7b94037531e8f833a408a7df"
-  name    = "default._domainkey.ffilt.us"
+  name    = "default._domainkey"
   type    = "TXT"
   content = "\"v=DKIM1;k=rsa;p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArxxnFz5a+jWF/Reeamw7VHZy+oIsYaufFaLobaxxsTD4YFnW0Hgs7BwufNaD0dUGMSkI3KT7zIYiHJx4lq689H+jD3NPWWo66DaKJ/muUjNuKacC/E5pQHP3Hj/TXcDkuiDPqYUiydqxdGsRHi0Xh8icHe/8+A6oB8PeWwTfTuuQTRiwv+40Tpk8DZ7JFiRq1iX\" \"/uy8gY4fBDqr7gbuigPryxCALd6nS7zKaV1ZB/+Kee0l0SVn135ggyR2t6UmwXMM8Ufi/MI+rlqeWpd8hO36JIjmHUIhsonBLgXNaOXvgk3H1M8JC8NbzhsdSplIENv39HCwF0yu52Q+rvM6OHwIDAQAB\""
   proxied = false
@@ -128,7 +136,7 @@ resource "cloudflare_record" "default_domainkey_ffilt_us_txt" {
 
 resource "cloudflare_record" "dmarc_ffilt_us_txt" {
   zone_id = "b36262ee7b94037531e8f833a408a7df"
-  name    = "_dmarc.ffilt.us"
+  name    = "_dmarc"
   type    = "TXT"
   content = "\"v=DMARC1; p=none; rua=mailto:a1ff64a67ab5432192126c817daf57aa@dmarc-reports.cloudflare.net\""
   proxied = false
