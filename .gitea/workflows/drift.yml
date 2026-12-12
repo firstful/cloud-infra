@@ -40,3 +40,42 @@ jobs:
             exit "$rc"
           fi
           echo "No Cloudflare drift detected"
+
+  azure:
+    runs-on: ubuntu-latest
+    container:
+      image: 192.168.1.2:3000/reeds/ci-tofu:1.12.6
+    steps:
+      - uses: actions/checkout@v4
+      - name: plan -detailed-exitcode
+        env:
+          AWS_ACCESS_KEY_ID:        ${{ secrets.OCI_TFSTATE_S3_ACCESS }}
+          AWS_SECRET_ACCESS_KEY:    ${{ secrets.OCI_TFSTATE_S3_SECRET }}
+          ARM_CLIENT_ID:            ${{ secrets.ARM_CLIENT_ID }}
+          ARM_CLIENT_SECRET:        ${{ secrets.ARM_CLIENT_SECRET }}
+          ARM_TENANT_ID:            ${{ secrets.ARM_TENANT_ID }}
+          ARM_SUBSCRIPTION_ID:      ${{ secrets.ARM_SUBSCRIPTION_ID }}
+          TF_VAR_subscription_id:   ${{ secrets.ARM_SUBSCRIPTION_ID }}
+          TF_VAR_tenant_id:         ${{ secrets.ARM_TENANT_ID }}
+          TF_VAR_client_id:         ${{ secrets.ARM_CLIENT_ID }}
+          TF_VAR_client_secret:     ${{ secrets.ARM_CLIENT_SECRET }}
+          TF_VAR_sutliff_dashboard_app_settings: ${{ secrets.TF_VAR_SUTLIFF_DASHBOARD_APP_SETTINGS }}
+        run: |
+          if [ -z "$ARM_CLIENT_ID" ] || [ -z "$ARM_CLIENT_SECRET" ] || [ -z "$ARM_TENANT_ID" ] || [ -z "$ARM_SUBSCRIPTION_ID" ]; then
+            echo "::warning::ARM_* secrets not set - skipping Azure drift check"
+            exit 0
+          fi
+          tofu -chdir=providers/azure init -input=false
+          set +e
+          tofu -chdir=providers/azure plan -lock=false -input=false -detailed-exitcode
+          rc=$?
+          set -e
+          if [ "$rc" -eq 2 ]; then
+            echo "::error::Azure drift detected (non-empty plan)"
+            exit 1
+          fi
+          if [ "$rc" -ne 0 ]; then
+            echo "::error::Azure plan failed with exit code $rc"
+            exit "$rc"
+          fi
+          echo "No Azure drift detected"

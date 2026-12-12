@@ -157,3 +157,85 @@ jobs:
           fi
           tofu -chdir=providers/cloudflare init -input=false
           tofu -chdir=providers/cloudflare apply -auto-approve -lock=false -input=false
+
+  # ---- Azure (providers/azure) ----
+  check-azure:
+    runs-on: ubuntu-latest
+    container:
+      image: 192.168.1.2:3000/reeds/ci-tofu:1.12.6
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: fmt
+        run: tofu -chdir=providers/azure fmt -check -recursive
+
+      - name: init (remote state backend)
+        env:
+          AWS_ACCESS_KEY_ID:     ${{ secrets.OCI_TFSTATE_S3_ACCESS }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.OCI_TFSTATE_S3_SECRET }}
+        run: tofu -chdir=providers/azure init -input=false
+
+      - name: validate
+        run: tofu -chdir=providers/azure validate
+
+  plan-azure:
+    needs: [check, check-cloudflare, check-azure]
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    environment: azure-plan
+    container:
+      image: 192.168.1.2:3000/reeds/ci-tofu:1.12.6
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: init + plan
+        env:
+          AWS_ACCESS_KEY_ID:        ${{ secrets.OCI_TFSTATE_S3_ACCESS }}
+          AWS_SECRET_ACCESS_KEY:    ${{ secrets.OCI_TFSTATE_S3_SECRET }}
+          ARM_CLIENT_ID:            ${{ secrets.ARM_CLIENT_ID }}
+          ARM_CLIENT_SECRET:        ${{ secrets.ARM_CLIENT_SECRET }}
+          ARM_TENANT_ID:            ${{ secrets.ARM_TENANT_ID }}
+          ARM_SUBSCRIPTION_ID:      ${{ secrets.ARM_SUBSCRIPTION_ID }}
+          TF_VAR_subscription_id:   ${{ secrets.ARM_SUBSCRIPTION_ID }}
+          TF_VAR_tenant_id:         ${{ secrets.ARM_TENANT_ID }}
+          TF_VAR_client_id:         ${{ secrets.ARM_CLIENT_ID }}
+          TF_VAR_client_secret:     ${{ secrets.ARM_CLIENT_SECRET }}
+          TF_VAR_sutliff_dashboard_app_settings: ${{ secrets.TF_VAR_SUTLIFF_DASHBOARD_APP_SETTINGS }}
+        run: |
+          if [ -z "$ARM_CLIENT_ID" ] || [ -z "$ARM_CLIENT_SECRET" ] || [ -z "$ARM_TENANT_ID" ] || [ -z "$ARM_SUBSCRIPTION_ID" ]; then
+            echo "::warning::ARM_* secrets not set - skipping Azure plan"
+            exit 0
+          fi
+          tofu -chdir=providers/azure init -input=false
+          tofu -chdir=providers/azure plan -lock=false -input=false
+
+  apply-azure:
+    needs: [check, check-cloudflare, check-azure]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    environment: azure-apply   # REQUIRED: configure with required reviewer = reeds
+    container:
+      image: 192.168.1.2:3000/reeds/ci-tofu:1.12.6
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: init + apply
+        env:
+          AWS_ACCESS_KEY_ID:        ${{ secrets.OCI_TFSTATE_S3_ACCESS }}
+          AWS_SECRET_ACCESS_KEY:    ${{ secrets.OCI_TFSTATE_S3_SECRET }}
+          ARM_CLIENT_ID:            ${{ secrets.ARM_CLIENT_ID }}
+          ARM_CLIENT_SECRET:        ${{ secrets.ARM_CLIENT_SECRET }}
+          ARM_TENANT_ID:            ${{ secrets.ARM_TENANT_ID }}
+          ARM_SUBSCRIPTION_ID:      ${{ secrets.ARM_SUBSCRIPTION_ID }}
+          TF_VAR_subscription_id:   ${{ secrets.ARM_SUBSCRIPTION_ID }}
+          TF_VAR_tenant_id:         ${{ secrets.ARM_TENANT_ID }}
+          TF_VAR_client_id:         ${{ secrets.ARM_CLIENT_ID }}
+          TF_VAR_client_secret:     ${{ secrets.ARM_CLIENT_SECRET }}
+          TF_VAR_sutliff_dashboard_app_settings: ${{ secrets.TF_VAR_SUTLIFF_DASHBOARD_APP_SETTINGS }}
+        run: |
+          if [ -z "$ARM_CLIENT_ID" ] || [ -z "$ARM_CLIENT_SECRET" ] || [ -z "$ARM_TENANT_ID" ] || [ -z "$ARM_SUBSCRIPTION_ID" ]; then
+            echo "::error::ARM_* secrets must be set before applying Azure"
+            exit 1
+          fi
+          tofu -chdir=providers/azure init -input=false
+          tofu -chdir=providers/azure apply -auto-approve -lock=false -input=false

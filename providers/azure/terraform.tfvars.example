@@ -1,0 +1,17 @@
+# Copy to terraform.tfvars for local runs (DO NOT COMMIT terraform.tfvars).
+# Local CLI-auth bootstrap:
+#   subscription_id = "46a15cf7-436f-49c7-972f-e54716ac47fc"
+#   tenant_id       = "f6483ed3-4857-4155-953f-09cc83f7f550"
+#   use_cli         = true
+# CI uses ARM_* env / TF_VAR_* secrets instead (client_id/client_secret).
+subscription_id = "00000000-0000-0000-0000-000000000000"
+tenant_id       = "00000000-0000-0000-0000-000000000000"
+use_cli         = true
+
+# sutliff-dashboard live app_settings (keys only in docs; values via secrets/tfvars):
+# sutliff_dashboard_app_settings = {
+#   CF_ACCESS_CLIENT_ID     = "***"
+#   CF_ACCESS_CLIENT_SECRET = "***"
+#   DASH_URL                = "https://dash.ffilt.us"
+#   GITEA_URL               = "https://gitea.ffilt.us"
+# }
