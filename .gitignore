@@ -9,3 +9,5 @@ tfplan.*
 
 # real values only (template is terraform.tfvars.example)
 providers/oci/terraform.tfvars
+
+providers/azure/terraform.tfvars
