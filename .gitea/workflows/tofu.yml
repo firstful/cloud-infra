@@ -200,6 +200,7 @@ jobs:
           TF_VAR_tenant_id:         ${{ secrets.ARM_TENANT_ID }}
           TF_VAR_client_id:         ${{ secrets.ARM_CLIENT_ID }}
           TF_VAR_client_secret:     ${{ secrets.ARM_CLIENT_SECRET }}
+          TF_VAR_sutliff_dashboard_app_settings: ${{ secrets.TF_VAR_SUTLIFF_DASHBOARD_APP_SETTINGS }}
         run: |
           if [ -z "$ARM_CLIENT_ID" ] || [ -z "$ARM_CLIENT_SECRET" ] || [ -z "$ARM_TENANT_ID" ] || [ -z "$ARM_SUBSCRIPTION_ID" ]; then
             echo "::warning::ARM_* secrets not set - skipping Azure plan"
@@ -230,6 +231,7 @@ jobs:
           TF_VAR_tenant_id:         ${{ secrets.ARM_TENANT_ID }}
           TF_VAR_client_id:         ${{ secrets.ARM_CLIENT_ID }}
           TF_VAR_client_secret:     ${{ secrets.ARM_CLIENT_SECRET }}
+          TF_VAR_sutliff_dashboard_app_settings: ${{ secrets.TF_VAR_SUTLIFF_DASHBOARD_APP_SETTINGS }}
         run: |
           if [ -z "$ARM_CLIENT_ID" ] || [ -z "$ARM_CLIENT_SECRET" ] || [ -z "$ARM_TENANT_ID" ] || [ -z "$ARM_SUBSCRIPTION_ID" ]; then
             echo "::error::ARM_* secrets must be set before applying Azure"
