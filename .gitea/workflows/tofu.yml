@@ -112,6 +112,11 @@ jobs:
       - name: validate
         run: tofu -chdir=providers/cloudflare validate
 
+      # Workers run as ESM; lint as modules so a bad `export`/syntax fails
+      # here instead of at apply time (job 7598). Node ships in ci-tofu.
+      - name: lint cloudflare workers (ESM syntax)
+        run: node providers/cloudflare/scripts/lint-workers.mjs providers/cloudflare/files
+
   plan-cloudflare:
     needs: [check, check-cloudflare]
     if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
