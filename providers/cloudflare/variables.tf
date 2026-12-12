@@ -9,3 +9,9 @@ variable "account_id" {
   default     = "224469ecf8e8a619106fe8ffa19c7a43"
   description = "Cloudflare zero-trust account"
 }
+
+variable "zone_id_ffilt_us" {
+  type        = string
+  default     = "b36262ee7b94037531e8f833a408a7df"
+  description = "Cloudflare zone ID for ffilt.us (rate-limit rulesets)"
+}
