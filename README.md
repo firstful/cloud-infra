@@ -15,6 +15,11 @@ clickops). Targets:
   README and `TOKEN.md`.
 - `providers/azure/` — Azure Static Web Apps + resource groups (Firstful). See
   its README for auth/import.
+- `switches/<unique-id>.yaml` — desired state for managed network switches,
+  keyed by switch MAC (no separators, lowercase). Pushed by CI to the
+  `dlink-switch-manager` service, which converges eventually; CI watches
+  `/health` until Healthy or >2min failure (`.gitea/workflows/switches.yml`).
+  Switch credentials live in a k8s Secret, never in this repo.
 - `.gitea/workflows/tofu.yml` — CI: fmt + validate + plan on PR, gated apply
   on manual dispatch; apply is never automatic.
 - `.gitea/workflows/drift.yml` — scheduled drift plan (detailed exit code).
