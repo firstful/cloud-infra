@@ -212,6 +212,7 @@ resource "cloudflare_zero_trust_access_application" "talaria_ffilt_us" {
 resource "cloudflare_zero_trust_access_application" "life_ws" {
   account_id                 = var.account_id
   name                       = "life-websocket-bypass"
+  domain                     = "life.ffilt.us/ws/*"
   type                       = "self_hosted"
   session_duration           = "24h"
   auto_redirect_to_identity  = false

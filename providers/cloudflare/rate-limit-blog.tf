@@ -29,7 +29,8 @@ resource "cloudflare_ruleset" "blog_api_ratelimit" {
     description = "blog /api/ per-IP limit"
     expression  = "(http.host eq \"blog.ffilt.us\" or http.host eq \"ffilt.us\") and starts_with(http.request.uri.path, \"/api/\")"
     ratelimit {
-      characteristics     = ["ip.src"]
+      # cf.colo.id is required: rate-limit counting runs at colo level (CF error 20155)
+      characteristics     = ["cf.colo.id", "ip.src"]
       period              = 10
       requests_per_period = 100
       mitigation_timeout  = 10
