@@ -16,6 +16,8 @@ jobs:
       image: 192.168.1.2:3000/reeds/ci-tofu:1.12.6
     steps:
       - uses: actions/checkout@v4
+      - name: lint cloudflare workers (ESM syntax)
+        run: node providers/cloudflare/scripts/lint-workers.mjs providers/cloudflare/files
       - name: plan -detailed-exitcode
         env:
           AWS_ACCESS_KEY_ID:     ${{ secrets.OCI_TFSTATE_S3_ACCESS }}
