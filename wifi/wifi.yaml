@@ -1,0 +1,138 @@
+# Desired WiFi/WLAN state for the Sutliff UniFi controller (site: default).
+#
+# CI (.gitea/workflows/wifi.yml) reconciles this file to the controller on push
+# to main: for each WLAN it matches by name, resolves `network` -> networkconf_id,
+# PUTs the managed fields (preserving secrets like x_passphrase/x_iapp_key), then
+# force-provisions all adopted APs so the change is applied over the air.
+#
+# Secrets are NEVER stored here. Controller credentials come from Gitea Actions
+# secrets UNIFI_USERNAME / UNIFI_PASSWORD.
+#
+# Notes:
+# - l2_isolation: true blocks client-to-client traffic at the AP (L2). This is
+#   the right control for same-subnet isolation (router can't filter L2).
+# - network: references a UniFi networkconf name (e.g. Default, PaperTiger).
+# - This manages WLAN config only (not radio/channel/power or network/VLAN defs).
+version: 1
+site: default
+controller:
+  # In-cluster service URL (reachable from the self-hosted runner).
+  url: https://unifi.unifi.svc.cluster.local:8443
+  insecure_tls: true
+
+wlans:
+  - name: SutliffSecure
+    enabled: true
+    hide_ssid: false
+    network: Default
+    wlan_bands: ["2g"]
+    security: wpapsk
+    wpa_mode: wpa2
+    wpa_enc: ccmp
+    l2_isolation: false
+    is_guest: false
+    ap_group_mode: all
+    fast_roaming_enabled: true
+    bss_transition: true
+    mcastenhance_enabled: true
+    no2ghz_oui: true
+    uapsd_enabled: false
+    pmf_mode: disabled
+    wpa3_support: false
+    wpa3_transition: false
+    wpa3_fast_roaming: false
+    minrate_setting_preference: manual
+    minrate_ng_enabled: true
+    minrate_ng_data_rate_kbps: 5500
+    minrate_na_enabled: false
+    minrate_na_data_rate_kbps: 6000
+    dtim_mode: custom
+    dtim_ng: 3
+    dtim_na: 3
+
+  - name: SutliffIOT
+    enabled: true
+    hide_ssid: false
+    network: Default
+    wlan_bands: ["2g", "5g"]
+    security: wpapsk
+    wpa_mode: wpa2
+    wpa_enc: ccmp
+    l2_isolation: false
+    is_guest: false
+    ap_group_mode: all
+    fast_roaming_enabled: true
+    bss_transition: true
+    mcastenhance_enabled: true
+    no2ghz_oui: true
+    uapsd_enabled: false
+    pmf_mode: disabled
+    wpa3_support: false
+    wpa3_transition: false
+    wpa3_fast_roaming: false
+    minrate_setting_preference: manual
+    minrate_ng_enabled: true
+    minrate_ng_data_rate_kbps: 5500
+    minrate_na_enabled: false
+    minrate_na_data_rate_kbps: 6000
+    dtim_mode: custom
+    dtim_ng: 3
+    dtim_na: 3
+
+  - name: SutliffIsolated
+    enabled: true
+    hide_ssid: true
+    network: Default
+    wlan_bands: ["2g", "5g"]
+    security: wpapsk
+    wpa_mode: wpa2
+    wpa_enc: ccmp
+    l2_isolation: true
+    is_guest: false
+    ap_group_mode: devices
+    fast_roaming_enabled: true
+    bss_transition: true
+    mcastenhance_enabled: true
+    no2ghz_oui: true
+    uapsd_enabled: false
+    pmf_mode: disabled
+    wpa3_support: false
+    wpa3_transition: false
+    wpa3_fast_roaming: false
+    minrate_setting_preference: manual
+    minrate_ng_enabled: true
+    minrate_ng_data_rate_kbps: 5500
+    minrate_na_enabled: false
+    minrate_na_data_rate_kbps: 6000
+    dtim_mode: custom
+    dtim_ng: 3
+    dtim_na: 3
+
+  - name: PaperTiger
+    enabled: true
+    hide_ssid: false
+    network: PaperTiger
+    wlan_bands: ["2g"]
+    security: wpapsk
+    wpa_mode: wpa2
+    wpa_enc: ccmp
+    l2_isolation: false
+    is_guest: false
+    ap_group_mode: all
+    fast_roaming_enabled: true
+    bss_transition: true
+    mcastenhance_enabled: true
+    no2ghz_oui: true
+    uapsd_enabled: false
+    pmf_mode: disabled
+    wpa3_support: false
+    wpa3_transition: false
+    wpa3_fast_roaming: false
+    minrate_setting_preference: manual
+    minrate_ng_enabled: true
+    minrate_ng_data_rate_kbps: 5500
+    minrate_na_enabled: false
+    minrate_na_data_rate_kbps: 6000
+    dtim_mode: custom
+    dtim_ng: 3
+    dtim_na: 3

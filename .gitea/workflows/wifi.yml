@@ -1,0 +1,96 @@
+name: wifi
+
+# Reconcile desired UniFi WLAN state from wifi/wifi.yaml to the controller.
+# Path-gated: only runs when wifi/ changes. Apply runs on push to main
+# (or manual dispatch on main); PRs get YAML/schema validation only.
+#
+# Required Gitea Actions secrets (repo: reeds/cloud-infra):
+#   UNIFI_USERNAME  - UniFi local admin username
+#   UNIFI_PASSWORD  - UniFi local admin password
+# Never commit secrets to this repo.
+
+on:
+  push:
+    branches: [main]
+    paths: ['wifi/**']
+  pull_request:
+    paths: ['wifi/**']
+  workflow_dispatch:
+
+env:
+  # In-cluster UniFi controller (ClusterIP service, reachable from self-hosted runner).
+  UNIFI_BASE: https://unifi.unifi.svc.cluster.local:8443
+  WIFI_YAML: wifi/wifi.yaml
+  UNIFI_INSECURE: "1"
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    container:
+      image: python:3.12-alpine
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install deps
+        run: pip install --no-cache-dir pyyaml >/dev/null
+
+      - name: Validate wifi/wifi.yaml
+        run: |
+          python3 - <<'PY'
+          import sys, yaml
+          d = yaml.safe_load(open('wifi/wifi.yaml'))
+          assert d.get('version') == 1, 'version must be 1'
+          wlans = d.get('wlans') or []
+          assert wlans, 'wlans must not be empty'
+          names = []
+          allowed = {
+              'name','enabled','hide_ssid','network','wlan_bands','security','wpa_mode','wpa_enc',
+              'l2_isolation','is_guest','ap_group_mode','fast_roaming_enabled','bss_transition',
+              'mcastenhance_enabled','no2ghz_oui','uapsd_enabled','pmf_mode','wpa3_support',
+              'wpa3_transition','wpa3_fast_roaming','minrate_setting_preference','minrate_ng_enabled',
+              'minrate_ng_data_rate_kbps','minrate_na_enabled','minrate_na_data_rate_kbps',
+              'dtim_mode','dtim_ng','dtim_na'
+          }
+          forbidden = {'x_passphrase','x_iapp_key','private_preshared_keys','_id','site_id'}
+          for w in wlans:
+              name = w.get('name')
+              assert name, f'missing name: {w}'
+              assert name not in names, f'duplicate wlan name: {name}'
+              names.append(name)
+              assert w.get('network'), f'{name}: network is required'
+              bad = forbidden.intersection(w)
+              assert not bad, f'{name}: forbidden/secret fields present: {sorted(bad)}'
+              unknown = set(w.keys()) - allowed
+              assert not unknown, f'{name}: unknown fields (add to schema deliberately): {sorted(unknown)}'
+          print(f'OK: {len(wlans)} WLAN(s) validated: {names}')
+          PY
+
+      - name: Compile reconciler
+        run: python3 -m py_compile wifi/apply.py && echo "apply.py compiles"
+
+  apply:
+    needs: validate
+    runs-on: [self-hosted]
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    container:
+      image: python:3.12-alpine
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install deps
+        run: pip install --no-cache-dir pyyaml >/dev/null
+
+      - name: Reconcile WLAN state to UniFi controller
+        env:
+          UNIFI_USER: ${{ secrets.UNIFI_USERNAME }}
+          UNIFI_PASS: ${{ secrets.UNIFI_PASSWORD }}
+          UNIFI_BASE: ${{ env.UNIFI_BASE }}
+          WIFI_YAML: ${{ env.WIFI_YAML }}
+          UNIFI_INSECURE: ${{ env.UNIFI_INSECURE }}
+        run: |
+          set -e
+          if [ -z "$UNIFI_USER" ] || [ -z "$UNIFI_PASS" ]; then
+            echo "::error::UNIFI_USERNAME / UNIFI_PASSWORD secrets must be set on reeds/cloud-infra"
+            exit 1
+          fi
+          python3 wifi/apply.py
