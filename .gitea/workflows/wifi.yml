@@ -26,15 +26,20 @@ env:
 jobs:
   validate:
     runs-on: [self-hosted]
+    container:
+      image: python:3.12-alpine
     steps:
+      - name: Install checkout deps
+        run: apk add --no-cache git nodejs >/dev/null
+
       - uses: actions/checkout@v4
+
+      - name: Install deps
+        run: pip install --no-cache-dir pyyaml >/dev/null
 
       - name: Validate wifi/wifi.yaml
         run: |
-          set -e
-          PY=$(command -v python3 || command -v python)
-          $PY -c "import yaml" 2>/dev/null || $PY -m pip install --quiet --user pyyaml
-          $PY - <<'PY'
+          python3 - <<'PY'
           import sys, yaml
           d = yaml.safe_load(open('wifi/wifi.yaml'))
           assert d.get('version') == 1, 'version must be 1'
@@ -64,16 +69,22 @@ jobs:
           PY
 
       - name: Compile reconciler
-        run: |
-          PY=$(command -v python3 || command -v python)
-          $PY -m py_compile wifi/apply.py && echo "apply.py compiles"
+        run: python3 -m py_compile wifi/apply.py && echo "apply.py compiles"
 
   apply:
     needs: validate
     runs-on: [self-hosted]
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    container:
+      image: python:3.12-alpine
     steps:
+      - name: Install checkout deps
+        run: apk add --no-cache git nodejs >/dev/null
+
       - uses: actions/checkout@v4
+
+      - name: Install deps
+        run: pip install --no-cache-dir pyyaml >/dev/null
 
       - name: Reconcile WLAN state to UniFi controller
         env:
@@ -88,13 +99,4 @@ jobs:
             echo "::error::UNIFI_USERNAME / UNIFI_PASSWORD secrets must be set on reeds/cloud-infra"
             exit 1
           fi
-          if command -v python3 >/dev/null 2>&1; then
-            PY=python3
-          elif command -v python >/dev/null 2>&1; then
-            PY=python
-          else
-            echo "::error::python3 not found on runner"
-            exit 1
-          fi
-          $PY -c "import yaml" 2>/dev/null || $PY -m pip install --quiet --user pyyaml
-          $PY wifi/apply.py
+          python3 wifi/apply.py
