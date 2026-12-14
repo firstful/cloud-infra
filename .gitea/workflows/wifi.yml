@@ -2,7 +2,7 @@ name: wifi
 
 # Reconcile desired UniFi WLAN state from wifi/wifi.yaml to the controller.
 # Path-gated: only runs when wifi/ changes. Apply runs on push to main
-# (or manual dispatch on main); PRs get YAML/schema validation only.
+# (or manual dispatch); PRs get YAML/schema validation only.
 #
 # Required Gitea Actions secrets (repo: reeds/cloud-infra):
 #   UNIFI_USERNAME  - UniFi local admin username
@@ -72,13 +72,8 @@ jobs:
     needs: validate
     runs-on: [self-hosted]
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-    container:
-      image: python:3.12-alpine
     steps:
       - uses: actions/checkout@v4
-
-      - name: Install deps
-        run: pip install --no-cache-dir pyyaml >/dev/null
 
       - name: Reconcile WLAN state to UniFi controller
         env:
@@ -93,4 +88,14 @@ jobs:
             echo "::error::UNIFI_USERNAME / UNIFI_PASSWORD secrets must be set on reeds/cloud-infra"
             exit 1
           fi
-          python3 wifi/apply.py
+          if command -v python3 >/dev/null 2>&1; then
+            PY=python3
+          elif command -v python >/dev/null 2>&1; then
+            PY=python
+          else
+            echo "::error::python3 not found on runner"
+            exit 1
+          fi
+          # Ensure PyYAML is available (runner image may or may not have it).
+          $PY -c "import yaml" 2>/dev/null || $PY -m pip install --quiet --user pyyaml
+          $PY wifi/apply.py
